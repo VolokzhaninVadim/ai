@@ -42,8 +42,9 @@ services:
     profiles:
       - "images"
     volumes:
-      - /mnt/ollama_ssd/comfyui/models:/comfyui/models
-      - /mnt/ollama_ssd/comfyui/output:/comfyui/output
+      - /mnt/ollama_ssd/comfyui/models/checkpoints:/app/models/checkpoints
+      - /mnt/ollama_ssd/comfyui/output:/app/output
+      - /mnt/ollama_ssd/comfyui/input:/app/input
     environment:
       - COMFYUI_ADDRESS=0.0.0.0
       - COMFYUI_PORT=8188
