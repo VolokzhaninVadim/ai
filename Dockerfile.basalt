@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+#
+# Dockerfile для Basalt v0.11.0
+# Тег версии задаётся через build arg (проброшен в stage)
+
+ARG CUDA_TAG=13.0.0
+
+FROM nvidia/cuda:${CUDA_TAG}-runtime-ubuntu24.04
+
+# Пробросить ARG в stage
+ARG BASALT_VERSION=v0.11.0
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl libavcodec60 libavformat60 libavutil58 libswscale7 python3 python3-pip \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir --break-system-packages \
+      jinja2 markupsafe numpy pillow psutil pypdf pyyaml regex tqdm
+
+WORKDIR /opt/basalt
+
+# Скачать и распаковать релизный архив
+RUN echo "Downloading Basalt ${BASALT_VERSION}" && \
+    curl -sSL "https://github.com/jesdga95/basalt/releases/download/${BASALT_VERSION}/basalt-${BASALT_VERSION}-linux-x64.tar.gz" \
+    -o /tmp/basalt.tar.gz && \
+    ls -lh /tmp/basalt.tar.gz && \
+    tar -xzf /tmp/basalt.tar.gz --strip-components=1 -C /opt/basalt && \
+    echo "Extracted OK" && \
+    rm /tmp/basalt.tar.gz
+
+ENV HOME=/data \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=/opt/basalt/bin:$PATH
+
+EXPOSE 8080
+
+ENTRYPOINT ["/opt/basalt/bin/basalt"]
+CMD ["serve", "--config", "/data/basalt_config.json"]
