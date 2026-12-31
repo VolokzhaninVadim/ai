@@ -25,7 +25,7 @@ services:
     ports:
       - "8080:8080"
     runtime: nvidia
-    command: serve --config /data/basalt_config.json --api-key ${BASALT_API_KEY} --allowed-host strata.volokzhanin.duckdns.org
+    command: serve --config /data/basalt_config.json --vision dynamic --api-key ${BASALT_API_KEY} --allowed-host strata.volokzhanin.duckdns.org
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health || exit 1"]
       interval: 30s
