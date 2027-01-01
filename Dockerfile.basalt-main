@@ -1,0 +1,50 @@
+# syntax=docker/dockerfile:1
+#
+# Dockerfile для Basalt main (сборка из исходников)
+# Для STQ v4 паков, которые требуют main post-v0.12.0
+#
+# ARG CUDA_TAG задаёт тег базового образа (13.0.2 — минимум для nvcc по upstream)
+
+ARG CUDA_TAG=13.0.2
+
+# ---------------- build stage ----------------
+FROM nvidia/cuda:${CUDA_TAG}-devel-ubuntu24.04 AS builder
+ARG BASALT_REF=main
+ARG BASALT_MODELS=qwen4exp
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates git cmake ninja-build python3 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/basalt
+RUN git clone --depth 1 https://github.com/jesdga95/basalt.git . && \
+    git fetch --depth 1 origin ${BASALT_REF} && git checkout FETCH_HEAD
+RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS="${BASALT_MODELS}" && \
+    cmake --build build -j"$(nproc)" && \
+    rm -rf docs/img docs/community docs/assets
+
+# ---------------- runtime stage ----------------
+FROM nvidia/cuda:${CUDA_TAG}-runtime-ubuntu24.04
+ARG BASALT_REF=main
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl libavcodec60 libavformat60 libavutil58 libswscale7 python3 python3-pip \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir --break-system-packages \
+      jinja2 markupsafe numpy pillow psutil pypdf pyyaml regex tqdm
+WORKDIR /opt/basalt
+COPY --from=builder /opt/basalt/.venv            /opt/basalt/.venv
+COPY --from=builder /opt/basalt/bin              /opt/basalt/bin
+COPY --from=builder /opt/basalt/serve            /opt/basalt/serve
+COPY --from=builder /opt/basalt/tools            /opt/basalt/tools
+COPY --from=builder /opt/basalt/data             /opt/basalt/data
+COPY --from=builder /opt/basalt/docs             /opt/basalt/docs
+COPY --from=builder /opt/basalt/pyproject.toml \
+                  /opt/basalt/uv.lock \
+                  /opt/basalt/
+COPY --from=builder /opt/basalt/LICENSE \
+                  /opt/basalt/THIRD_PARTY_LICENSES \
+                  /opt/basalt/
+RUN python3 -m compileall -q -j 0 --invalidation-mode unchecked-hash \
+        /opt/basalt/serve /opt/basalt/tools /opt/basalt/.venv/lib
+ENV HOME=/data PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/basalt/bin:$PATH
+EXPOSE 8080
+ENTRYPOINT ["/opt/basalt/bin/basalt"]
+CMD ["serve", "--config", "/data/basalt_config.json"]
