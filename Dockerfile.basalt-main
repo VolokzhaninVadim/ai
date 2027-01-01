@@ -10,7 +10,7 @@ ARG CUDA_TAG=13.0.2
 # ---------------- build stage ----------------
 FROM nvidia/cuda:${CUDA_TAG}-devel-ubuntu24.04 AS builder
 ARG BASALT_REF=main
-ARG BASALT_MODELS=qwen4-35b-a3b
+ARG BASALT_MODELS=qwen4exp
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates git cmake ninja-build python3 \
     && rm -rf /var/lib/apt/lists/*

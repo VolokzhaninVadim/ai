@@ -7,7 +7,7 @@ services:
       args:
         BASALT_VERSION: ${BASALT_VERSION}
         CUDA_TAG: 13.0.0
-        BASALT_MODELS: qwen4-35b-a3b
+        BASALT_MODELS: qwen4exp
     image: ai/basalt:${BASALT_VERSION:-local}
     container_name: ai-basalt
     restart: unless-stopped
@@ -119,7 +119,7 @@ services:
       dockerfile: Dockerfile.basalt-main
       args:
         BASALT_REF: ${BASALT_REF:-main}
-        BASALT_MODELS: qwen4-35b-a3b
+        BASALT_MODELS: qwen4exp
         CUDA_TAG: 13.0.2
     image: ai/basalt:main
     container_name: ai-basalt-main
